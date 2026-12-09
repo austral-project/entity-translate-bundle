@@ -5,6 +5,7 @@ services:
       - [ setRequestStack, [ "@request_stack" ] ]
     tags:
       - { name: doctrine.event_listener, event: postLoad }
+      - { name: doctrine.event_listener, event: onFlush }
 
   Austral\EntityTranslateBundle\Listener\EntityManagerListener:
     tags:

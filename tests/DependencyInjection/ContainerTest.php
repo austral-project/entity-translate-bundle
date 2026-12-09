@@ -98,7 +98,7 @@ final class ContainerTest extends TestCase
   {
     $tags = self::loadExtension()->getDefinition(DoctrineListener::class)->getTag('doctrine.event_listener');
 
-    self::assertSame([['event' => 'postLoad']], $tags);
+    self::assertSame([['event' => 'postLoad'], ['event' => 'onFlush']], $tags);
   }
 
   public function testTheEntityManagerListenerIsTagged(): void

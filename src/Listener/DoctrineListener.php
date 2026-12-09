@@ -13,12 +13,17 @@ declare(strict_types=1);
 
 namespace Austral\EntityTranslateBundle\Listener;
 
+use Austral\Contracts\Translate\TranslateChildInterface;
 use Austral\Contracts\Translate\TranslateMasterInterface;
+use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostLoadEventArgs;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Austral Doctrine Listener.
+ *
+ * Sets the current language of a translated entity when it is loaded, and removes a translated entity whose last
+ * translation is removed (onFlush).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  *
@@ -73,6 +78,40 @@ class DoctrineListener
       if ($lang = $this->getCurrentLanguage())
       {
         $object->setCurrentLanguage($lang);
+      }
+    }
+  }
+
+  /**
+   * onFlush
+   * A translation removed when it is the last one of its entity removes the entity: an entity without any language
+   * has no meaning. A translation removed while others remain, or the removal of the entity itself (its translations
+   * removed with it), changes nothing else.
+   *
+   * @param OnFlushEventArgs $args
+   *
+   * @return void
+   */
+  public function onFlush(OnFlushEventArgs $args): void
+  {
+    $entityManager = $args->getObjectManager();
+    $unitOfWork = $entityManager->getUnitOfWork();
+    $removed = $unitOfWork->getScheduledEntityDeletions();
+    foreach ($removed as $translate)
+    {
+      if (!$translate instanceof TranslateChildInterface)
+      {
+        continue;
+      }
+      $master = $translate->getMaster();
+      if ($unitOfWork->isScheduledForDelete($master) || !$entityManager->contains($master))
+      {
+        continue;
+      }
+      $remaining = $master->getTranslates()->filter(static fn (TranslateChildInterface $other): bool => !\in_array($other, $removed, true));
+      if ($remaining->isEmpty())
+      {
+        $entityManager->remove($master);
       }
     }
   }
