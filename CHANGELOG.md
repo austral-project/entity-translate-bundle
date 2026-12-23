@@ -32,6 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **BREAKING** Services are defined explicitly (no autowiring, no autoconfiguration). The three listeners keep their class name as service id and are private.
 - `EntityTranslateMasterTrait` and `EntityTranslateChildTrait` are generic (`@template T of object`) for static analysis.
 - The dependencies used by the code are declared in `composer.json` (Doctrine Collections, ORM, Persistence, ramsey/uuid, Symfony DependencyInjection, HttpFoundation, HttpKernel). `symfony/property-access` is no longer required directly: the field access goes through `FieldAccessor` of entity-bundle.
+- Structure recommended by Symfony: `config/` at the root of the package (`AustralEntityTranslateBundle::getPath()`).
 
 ### Fixed
 
