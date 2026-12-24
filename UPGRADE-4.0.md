@@ -159,6 +159,18 @@ if (null === $page->getTranslateByLanguage('en'))
 $page->title = 'Hello';
 ```
 
+A setter of the entity that writes in its translation is not protected by `__set()`. Use `getTranslateForWrite()` in it,
+instead of `getTranslateCurrent()`:
+
+```php
+public function setTitle(?string $title): self
+{
+  $this->getTranslateForWrite('title')->setTitle($title);
+
+  return $this;
+}
+```
+
 ### `EntityManagerListener::mapping()` removed
 
 The listener of `austral.entity_manager.mapping_association` had no effect with Doctrine ORM 3. A class that calls or

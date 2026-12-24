@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `EntityTranslateMasterTrait::getTranslateForWrite()` (protected): the current translation, to write in it. It creates the first translation, and throws a `\LogicException` when the entity has no translation in its current language. `__set()` uses it, and so must the setters of an entity that write in its translation.
 - `DoctrineListener::onFlush()` (tag `doctrine.event_listener`, event `onFlush`): when the last translation of a translated entity is removed, the entity is removed with it; a translation removed while others remain, or the removal of the entity itself, changes nothing else
 - Unit tests for `EntityTranslateMasterTrait`, `EntityTranslateChildTrait` and `DoctrineListener`.
 - `Austral\EntityTranslateBundle\Mapping\ValueAccessor\TranslatableValueAccessor`: the value accessor that the mapping uses for translated fields. It reads and writes the entity first, then, for a master, goes through its `__get()` / `__set()`.

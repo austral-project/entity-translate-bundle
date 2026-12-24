@@ -138,11 +138,30 @@ trait EntityTranslateMasterTrait
     {
       throw new \LogicException(sprintf('The field "%s" is writable neither on "%s" nor on its translation.', $name, static::class));
     }
+    $this->setTranslateValueByKey($this->getTranslateForWrite($name), $name, $value);
+  }
+
+  /**
+   * Current translation, to write in it: the setters of an entity that write in its translation use it too. The first
+   * translation of the entity is created if needed.
+   *
+   * @param string|null $fieldname Field written, named by the exception
+   *
+   * @return TranslateChildInterface<T>
+   *
+   * @throws \LogicException when the entity has translations but none in the current language: the value would be
+   *                         written in a copy that is never saved
+   * @throws \Exception
+   */
+  protected function getTranslateForWrite(?string $fieldname = null): TranslateChildInterface
+  {
+    $translate = $this->getTranslateCurrent();
     if ($translate && !$this->getTranslates()->contains($translate))
     {
-      throw new \LogicException(sprintf('The field "%s" of "%s" cannot be written: %s. Choose an existing language with setCurrentLanguage(), or add the translation with addTranslateByLanguage() or createNewTranslateByLanguage().', $name, static::class, $this->languageCurrent ? sprintf('the entity has no translation in the language "%s"', $this->languageCurrent) : 'no language is chosen'));
+      throw new \LogicException(sprintf('%s cannot be written: %s. Choose an existing language with setCurrentLanguage(), or add the translation with addTranslateByLanguage() or createNewTranslateByLanguage().', null !== $fieldname ? sprintf('The field "%s" of "%s"', $fieldname, static::class) : sprintf('The translation of "%s"', static::class), $this->languageCurrent ? sprintf('the entity has no translation in the language "%s"', $this->languageCurrent) : 'no language is chosen'));
     }
-    $this->setTranslateValueByKey($translate ?? $this->createNewTranslateByLanguage(), $name, $value);
+
+    return $translate ?? $this->createNewTranslateByLanguage();
   }
 
   /**

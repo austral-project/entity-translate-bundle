@@ -210,6 +210,58 @@ final class EntityTranslateMasterTraitMagicTest extends TestCase
   }
 
   /**
+   * getTranslateForWrite(), used by the setters of an entity: the current translation, the first one is created.
+   *
+   * @return void
+   */
+  public function testTheTranslationToWrite(): void
+  {
+    $getTranslateForWrite = new \ReflectionMethod(Page::class, 'getTranslateForWrite');
+    $page = self::page('Accueil');
+    $page->setCurrentLanguage('fr');
+    self::assertSame($page->getTranslateByLanguage('fr'), $getTranslateForWrite->invoke($page));
+
+    $page = new Page();
+    $page->setCurrentLanguage('de');
+    $created = $getTranslateForWrite->invoke($page);
+    self::assertInstanceOf(PageTranslate::class, $created);
+    self::assertSame('de', $created->getLanguage());
+    self::assertSame([$created], $page->getTranslates()->toArray());
+    self::assertSame($created, $getTranslateForWrite->invoke($page), 'Created once.');
+  }
+
+  /**
+   * @return iterable<string, array{string|null, string|null, string}>
+   */
+  public static function translationsNotWritable(): iterable
+  {
+    foreach (self::languagesWithoutTranslation() as $name => [$language, $reason])
+    {
+      yield $name => [$language, null, 'The translation of "'.Page::class.'" cannot be written: '];
+      yield "{$name}, with the field" => [$language, 'title', 'The field "title" of "'.Page::class.'" cannot be written: '];
+    }
+  }
+
+  /**
+   * @param string|null $language
+   * @param string|null $fieldname
+   * @param string      $message
+   *
+   * @return void
+   */
+  #[DataProvider('translationsNotWritable')]
+  public function testNoTranslationToWriteInTheCurrentLanguage(?string $language, ?string $fieldname, string $message): void
+  {
+    $page = self::page('Accueil');
+    $page->setCurrentLanguage($language);
+
+    $this->expectException(\LogicException::class);
+    $this->expectExceptionMessage($message);
+
+    new \ReflectionMethod(Page::class, 'getTranslateForWrite')->invoke($page, $fieldname);
+  }
+
+  /**
    * @return void
    */
   public function testARemovedTranslationIsNoLongerReadNorWritten(): void
