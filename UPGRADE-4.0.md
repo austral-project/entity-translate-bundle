@@ -71,7 +71,7 @@ grep -rl 'implements.*TranslateMasterInterface' src/Entity
 |-----|-----|-----|
 | `__get('title')` | creates an empty translation, returns `null` | returns `null`, creates nothing |
 | `__isset('title')` | creates an empty translation | answers from `getTranslateClassname()`, creates nothing |
-| `__set('title', …)` | creates the translation and writes | unchanged |
+| `__set('title', …)`, for an entity without any translation | creates the translation and writes | unchanged |
 
 **Fields are found with the PropertyAccess rules**, through `Austral\EntityBundle\PropertyAccess\FieldAccessor`: getters `get…()`, `is…()`, `has…()` and `can…()`, setters, adders and public properties. A field reachable only by `isEnabled()` was not found in 3.1.
 
@@ -135,6 +135,34 @@ public function setTranslateValueByKey(TranslateChildInterface $translate, strin
 ```
 
 An entity that overrides this method must use the new signature, otherwise PHP throws a fatal error.
+
+### Column `language`
+
+The column `language` has 20 characters instead of 4. Create the migration in each project that has translated entities:
+
+```bash
+php bin/console doctrine:migrations:diff
+```
+
+### Writing in a language that does not exist
+
+`$entity->title = '…'` throws a `\LogicException` when the entity has translations but none in its current language, or
+when no language is chosen. In 3.1, the value was lost without any error. Choose the language in the commands and the
+workers, and add the translation before writing in a new language:
+
+```php
+$page->setCurrentLanguage('en');
+if (null === $page->getTranslateByLanguage('en'))
+{
+  $page->createNewTranslateByLanguage();
+}
+$page->title = 'Hello';
+```
+
+### `EntityManagerListener::mapping()` removed
+
+The listener of `austral.entity_manager.mapping_association` had no effect with Doctrine ORM 3. A class that calls or
+overrides it must be updated.
 
 ### `EntityTranslateMasterTrait::__set()`
 

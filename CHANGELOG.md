@@ -28,6 +28,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `setTranslateValueByKey()` throws a `Symfony\Component\PropertyAccess\Exception\NoSuchPropertyException`.
 
   In 3.1, each of these calls ended in a fatal `\Error` (call to an undefined method). `__isset()` still returns `false`.
+- **BREAKING** `EntityTranslateMasterTrait::__set()` throws a `\LogicException` when the entity has translations but none in the current language, or when no language is chosen (a command, a worker). The value was written in a temporary copy of the reference translation, never saved, without any error. The first translation is still created by the first write.
+- **BREAKING** The column `language` of the translations has 20 characters instead of 4 (`fr_FR`, `zh_Hant_TW`): a migration is needed.
 - The translated fields of the mapping get a `TranslatableValueAccessor` (`setValueAccessor()`) instead of the getter and setter closures, which entity-bundle removes (see its `UPGRADE-4.0.md`).
 - **BREAKING** Services are defined explicitly (no autowiring, no autoconfiguration). The three listeners keep their class name as service id and are private.
 - `EntityTranslateMasterTrait` and `EntityTranslateChildTrait` are generic (`@template T of object`) for static analysis.
@@ -38,12 +40,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The current language is read from the current request when an entity is loaded. It was read once, when the listener was created, so it could be missing or come from a previous request.
 - `EntityTranslateMasterTrait::__set()` no longer returns a value.
+- `EntityTranslateMasterTrait::addTranslateByLanguage()` forgets the temporary copy of the reference translation: the translation added can be written at once.
+- `getLanguages()`, `getTranslateByLanguage()` and the current translation follow `addTranslates()` and `removeTranslates()`: the list by language was kept from the first read.
 - `EntityTranslateChildTrait::getLanguage()` returns `null` instead of throwing an error when no language is set.
 - Reading a translated field no longer creates a translation. `__get()` and `__isset()` called `createNewTranslateByLanguage()` when the master had no current translation: the new, empty translation was added to `translates`, so a simple read in a template followed by a `flush()` could insert it in the database (`cascade: ['persist']`). A translation is now created only by a write (`__set()`).
 
 ### Removed
 
 - **BREAKING** `Austral\EntityTranslateBundle\Entity\Interfaces\TranslateMasterInterface` and `TranslateChildInterface`: use `Austral\Contracts\Translate\TranslateMasterInterface` and `TranslateChildInterface`.
+- **BREAKING** `EntityManagerListener::mapping()` and its tag on `austral.entity_manager.mapping_association`: without effect with Doctrine ORM 3.
 - The `@ORM\Column` annotation left on `EntityTranslateChildTrait::$isReferent`: only the attribute is used.
 - **BREAKING** The traits that combined translation with another bundle are removed from entity-translate-bundle, which no longer depends on those bundles:
   - `EntityTranslateMasterFileCropperTrait`: replaced by `Austral\EntityFileBundle\Bridge\EntityTranslate\Entity\Traits\EntityFileCropperTranslateMasterTrait` (entity-file-bundle);

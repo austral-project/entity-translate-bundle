@@ -10,7 +10,6 @@ services:
   Austral\EntityTranslateBundle\Listener\EntityManagerListener:
     tags:
       - { name: kernel.event_listener, event: "austral.entity_manager.duplicate", method: duplicate, priority: 1000 }
-      - { name: kernel.event_listener, event: "austral.entity_manager.mapping_association", method: mapping }
 
   Austral\EntityTranslateBundle\Listener\EntityMappingListener:
     tags:

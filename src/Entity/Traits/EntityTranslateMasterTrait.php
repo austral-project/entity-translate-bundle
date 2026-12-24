@@ -114,13 +114,15 @@ trait EntityTranslateMasterTrait
   }
 
   /**
-   * Writes the master first, then the current translation, created if needed.
+   * Writes the master first, then the current translation. The first translation is created if needed.
    *
    * @param string $name
    * @param mixed  $value
    *
    * @return void
    *
+   * @throws \LogicException when the field exists nowhere, or when the entity has translations but none in the
+   *                         current language: the value would be written in a copy that is never saved
    * @throws \Exception
    */
   public function __set(string $name, mixed $value)
@@ -135,6 +137,10 @@ trait EntityTranslateMasterTrait
     if (!FieldAccessor::isWritable($translate ?? $this->getTranslateClassname(), $name))
     {
       throw new \LogicException(sprintf('The field "%s" is writable neither on "%s" nor on its translation.', $name, static::class));
+    }
+    if ($translate && !$this->getTranslates()->contains($translate))
+    {
+      throw new \LogicException(sprintf('The field "%s" of "%s" cannot be written: %s. Choose an existing language with setCurrentLanguage(), or add the translation with addTranslateByLanguage() or createNewTranslateByLanguage().', $name, static::class, $this->languageCurrent ? sprintf('the entity has no translation in the language "%s"', $this->languageCurrent) : 'no language is chosen'));
     }
     $this->setTranslateValueByKey($translate ?? $this->createNewTranslateByLanguage(), $name, $value);
   }
@@ -157,6 +163,7 @@ trait EntityTranslateMasterTrait
     {
       $this->translates->set($this->translates->indexOf($translate), $translate);
     }
+    $this->forgetTranslatesCache();
 
     return $this;
   }
@@ -174,8 +181,24 @@ trait EntityTranslateMasterTrait
     {
       $this->translates->removeElement($translate);
     }
+    $this->forgetTranslatesCache();
 
     return $this;
+  }
+
+  /**
+   * After a change of the translations: they are sorted by language again at the next read, and the current one is
+   * forgotten when it is not one of them (removed, or copy of the reference one).
+   *
+   * @return void
+   */
+  private function forgetTranslatesCache(): void
+  {
+    $this->translatesByLanguage = [];
+    if ($this->translateCurrent && !$this->translates->contains($this->translateCurrent))
+    {
+      $this->translateCurrent = null;
+    }
   }
 
   /**
@@ -351,6 +374,7 @@ trait EntityTranslateMasterTrait
   public function addTranslateByLanguage(TranslateChildInterface $child): self
   {
     $this->addTranslates($child);
+    $this->getTranslatesByLanguage();
     $this->translatesByLanguage[$child->getLanguage()] = $child;
 
     return $this;

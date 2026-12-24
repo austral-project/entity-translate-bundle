@@ -15,6 +15,7 @@ namespace Austral\EntityTranslateBundle\Tests\Entity\Traits;
 
 use Austral\EntityTranslateBundle\Tests\Fixtures\Page;
 use Austral\EntityTranslateBundle\Tests\Fixtures\PageTranslate;
+use Doctrine\ORM\Mapping\Column;
 use PHPUnit\Framework\TestCase;
 
 final class EntityTranslateChildTraitTest extends TestCase
@@ -37,5 +38,18 @@ final class EntityTranslateChildTraitTest extends TestCase
     self::assertSame($page, $translate->getMaster());
     self::assertSame('fr', $translate->getLanguage());
     self::assertTrue($translate->getIsReferent());
+  }
+
+  /**
+   * The column accepts a locale with its script and its region (zh_Hant_TW).
+   *
+   * @return void
+   */
+  public function testTheLengthOfTheLanguage(): void
+  {
+    $attributes = new \ReflectionProperty(PageTranslate::class, 'language')->getAttributes(Column::class);
+
+    self::assertCount(1, $attributes);
+    self::assertSame(20, $attributes[0]->newInstance()->length);
   }
 }

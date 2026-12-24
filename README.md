@@ -32,11 +32,7 @@ return [
 
 ## Configuration
 
-```yaml
-# config/packages/austral_entity_translate.yaml
-austral_entity_translate:
-    # ...
-```
+The bundle has no configuration.
 
 ## Usage
 

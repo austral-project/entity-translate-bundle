@@ -16,8 +16,6 @@ namespace Austral\EntityTranslateBundle\Listener;
 use Austral\Contracts\Translate\TranslateChildInterface;
 use Austral\Contracts\Translate\TranslateMasterInterface;
 use Austral\EntityBundle\Event\EntityManagerEvent;
-use Austral\EntityBundle\Event\EntityManagerMappingEvent;
-use Austral\ToolsBundle\AustralTools;
 
 /**
  * Austral EntityManager Listener.
@@ -30,36 +28,6 @@ use Austral\ToolsBundle\AustralTools;
  */
 class EntityManagerListener
 {
-  /**
-   * @param EntityManagerMappingEvent<T> $mappingAssociationEvent
-   */
-  public function mapping(EntityManagerMappingEvent $mappingAssociationEvent): void
-  {
-    if (($entityClass = $mappingAssociationEvent->getEntityManager()->getClass()) && is_a($entityClass, TranslateMasterInterface::class, true))
-    {
-      $fieldsMapping = $mappingAssociationEvent->getFieldsMapping();
-      $translateField = AustralTools::valueByKey($fieldsMapping, 'translates', []);
-      if ($translateTargetEntity = AustralTools::valueByKey($translateField, 'targetEntity', null))
-      {
-        $em = $mappingAssociationEvent->getEntityManager()->getDoctrineEntityManager();
-        $fieldsInTranslateEntity = $em->getClassMetadata($translateTargetEntity)->fieldMappings;
-        foreach ($fieldsInTranslateEntity as $name => $values)
-        {
-          $fieldsInTranslateEntity[$name]['leftJoin'] = [
-            'alias' => 'translates',
-            'entity' => $translateField['targetEntity'],
-          ];
-        }
-        $fieldsMapping = array_merge(
-          $fieldsMapping,
-          $fieldsInTranslateEntity,
-          $em->getClassMetadata($translateTargetEntity)->associationMappings
-        );
-      }
-      $mappingAssociationEvent->setFieldsMapping($fieldsMapping);
-    }
-  }
-
   /**
    * @param EntityManagerEvent<T> $entityManagerEvent
    *

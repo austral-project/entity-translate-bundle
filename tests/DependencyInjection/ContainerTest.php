@@ -105,10 +105,8 @@ final class ContainerTest extends TestCase
   {
     $tags = self::loadExtension()->getDefinition(EntityManagerListener::class)->getTag('kernel.event_listener');
 
-    self::assertSame([
-      ['event' => 'austral.entity_manager.duplicate', 'method' => 'duplicate', 'priority' => 1000],
-      ['event' => 'austral.entity_manager.mapping_association', 'method' => 'mapping'],
-    ], $tags);
+    self::assertSame([['event' => 'austral.entity_manager.duplicate', 'method' => 'duplicate', 'priority' => 1000]], $tags);
+    self::assertFalse(new \ReflectionClass(EntityManagerListener::class)->hasMethod('mapping'), 'Without effect with Doctrine ORM 3.');
   }
 
   public function testTheEntityMappingListenerRunsBeforeAndAfterTheMapping(): void

@@ -15,6 +15,7 @@ namespace Austral\EntityTranslateBundle\Tests\Entity\Traits;
 
 use Austral\EntityTranslateBundle\Tests\Fixtures\Page;
 use Austral\EntityTranslateBundle\Tests\Fixtures\PageTranslate;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\PropertyAccess\Exception\NoSuchPropertyException;
 
@@ -118,6 +119,133 @@ final class EntityTranslateMasterTraitMagicTest extends TestCase
     }
   }
 
+  /**
+   * @return iterable<string, array{string|null, string}>
+   */
+  public static function languagesWithoutTranslation(): iterable
+  {
+    yield 'language without translation' => ['de', 'no translation in the language "de"'];
+    yield 'no language' => [null, 'no language is chosen'];
+  }
+
+  /**
+   * The current translation is then a copy that is never saved: the value would be lost.
+   *
+   * @param string|null $language
+   * @param string      $reason
+   *
+   * @return void
+   */
+  #[DataProvider('languagesWithoutTranslation')]
+  public function testSetWithoutTranslationInTheCurrentLanguageThrows(?string $language, string $reason): void
+  {
+    $page = self::page('Accueil');
+    $page->setCurrentLanguage($language);
+
+    try
+    {
+      $page->__set('title', 'Startseite');
+      self::fail('A LogicException was expected.');
+    }
+    catch (\LogicException $exception)
+    {
+      foreach (['"title"', Page::class, $reason, 'setCurrentLanguage()', 'addTranslateByLanguage()', 'createNewTranslateByLanguage()'] as $text)
+      {
+        self::assertStringContainsString($text, $exception->getMessage());
+      }
+    }
+    self::assertSame('Accueil', $page->__get('title'), 'The reference translation is still read.');
+    self::assertCount(1, $page->getTranslates());
+    $page->__set('keyname', 'about');
+    self::assertSame('about', $page->getKeyname(), 'A field of the master is always written.');
+  }
+
+  /**
+   * @return void
+   */
+  public function testSetWithoutTranslationInTheCurrentLanguageOnUnknownFieldThrows(): void
+  {
+    $page = self::page('Accueil');
+    $page->setCurrentLanguage('de');
+
+    $this->expectException(\LogicException::class);
+    $this->expectExceptionMessage('The field "unknown" is writable neither on');
+
+    $page->__set('unknown', 'value');
+  }
+
+  /**
+   * Ways to add a translation, used after the copy of the reference one has been read.
+   *
+   * @return iterable<string, array{\Closure(Page): mixed}>
+   */
+  public static function additions(): iterable
+  {
+    yield 'addTranslateByLanguage()' => [static fn (Page $page): mixed => $page->addTranslateByLanguage(new PageTranslate()->setLanguage('de'))];
+    yield 'addTranslates()' => [static fn (Page $page): mixed => $page->addTranslates(new PageTranslate()->setLanguage('de'))];
+    yield 'setTranslateCurrent()' => [static fn (Page $page): mixed => $page->setTranslateCurrent(new PageTranslate()->setLanguage('de'))];
+    yield 'createNewTranslateByLanguage()' => [static fn (Page $page): mixed => $page->createNewTranslateByLanguage()];
+  }
+
+  /**
+   * @param \Closure(Page): mixed $add
+   *
+   * @return void
+   */
+  #[DataProvider('additions')]
+  public function testSetWritesATranslationJustAdded(\Closure $add): void
+  {
+    $page = self::page('Accueil');
+    $page->setCurrentLanguage('de');
+    self::assertSame('Accueil', $page->__get('title'));
+
+    $add($page);
+    $page->__set('title', 'Startseite');
+
+    $added = $page->getTranslateByLanguage('de');
+    self::assertInstanceOf(PageTranslate::class, $added);
+    self::assertSame('Startseite', $added->getTitle());
+    $page->setCurrentLanguage('fr');
+    self::assertSame('Accueil', $page->__get('title'), 'The other language does not change.');
+  }
+
+  /**
+   * @return void
+   */
+  public function testARemovedTranslationIsNoLongerReadNorWritten(): void
+  {
+    $page = self::page('Accueil');
+    $removed = new PageTranslate()->setLanguage('de')->setTitle('Startseite');
+    $page->addTranslates($removed);
+    $page->setCurrentLanguage('de');
+    self::assertSame('Startseite', $page->__get('title'));
+
+    $page->removeTranslates($removed);
+
+    self::assertSame(['fr'], $page->getLanguages());
+    self::assertSame('Accueil', $page->__get('title'), 'The reference translation.');
+    $this->expectException(\LogicException::class);
+    $page->__set('title', 'Lost');
+  }
+
+  /**
+   * @return void
+   */
+  public function testAddingAnotherTranslationKeepsTheCurrentOne(): void
+  {
+    $page = self::page('Accueil');
+
+    $page->addTranslates(new PageTranslate()->setLanguage('de'));
+    $page->__set('title', 'Bienvenue');
+
+    $current = $page->getTranslateByLanguage('fr');
+    self::assertInstanceOf(PageTranslate::class, $current);
+    self::assertSame('Bienvenue', $current->getTitle());
+  }
+
+  /**
+   * @return void
+   */
   public function testGetTranslateValueByKey(): void
   {
     $page = new Page();

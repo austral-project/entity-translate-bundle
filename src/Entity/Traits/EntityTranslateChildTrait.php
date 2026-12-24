@@ -39,7 +39,7 @@ trait EntityTranslateChildTrait
   /**
    * @var string|null
    */
-  #[ORM\Column(name: 'language', type: 'string', length: 4, nullable: false)]
+  #[ORM\Column(name: 'language', type: 'string', length: 20, nullable: false)]
   protected ?string $language = null;
 
   /**
